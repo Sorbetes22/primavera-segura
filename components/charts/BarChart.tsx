@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
-import { colors, spacing } from '@/constants/theme';
+import { colors, fonts, spacing } from '@/constants/theme';
 import type { IntervalCount } from '@/types/domain';
 
 /** C1 · Incidents per interval. The latest bar is highlighted. */
@@ -38,8 +38,8 @@ export function BarChart({ data, height = 120, title, testID }: { data: Interval
 const styles = StyleSheet.create({
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
-  value: { fontSize: 12, fontWeight: '700', color: colors.text },
+  value: { fontSize: 13, fontFamily: fonts.display, color: colors.text },
   labels: { flexDirection: 'row', gap: spacing.sm, marginTop: 6 },
-  label: { flex: 1, textAlign: 'center', fontSize: 10, color: colors.textMuted },
-  total: { fontSize: 11, color: colors.textSubtle, marginTop: spacing.sm },
+  label: { flex: 1, textAlign: 'center', fontSize: 11, color: colors.textMuted },
+  total: { fontSize: 12, fontWeight: '600', color: colors.textMuted, marginTop: spacing.sm },
 });

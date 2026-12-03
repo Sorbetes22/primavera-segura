@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { LayerSheet } from '@/components/map/LayerSheet';
 import { MapCanvas, type LayerKind } from '@/components/map/MapCanvas';
 import { MapLegend } from '@/components/map/MapLegend';
+import { TrailLegend } from '@/components/map/TrailGuide';
 import { Card, ChipGroup, ListRow, LoadingState, Screen, ScreenHeader, SectionHeader, Tag } from '@/components/ui';
 import { colors, spacing } from '@/constants/theme';
 import { useBrigadePositions, useGeoIncidents, useHotspots, useMapLayers } from '@/hooks/queries';
@@ -23,7 +24,7 @@ export default function CriticalZones() {
   const { files } = useServices();
   const [metric, setMetric] = useState<Metric>('severity');
   const [layersOpen, setLayersOpen] = useState(false);
-  const [visibleLayers, setVisibleLayers] = useState<LayerKind[]>(['forest', 'trail', 'road']);
+  const [visibleLayers, setVisibleLayers] = useState<LayerKind[]>(['forest', 'trail', 'road', 'evacuation']);
   const hotspots = useHotspots(metric);
   const incidents = useGeoIncidents('active');
   const layers = useMapLayers();
@@ -72,8 +73,12 @@ export default function CriticalZones() {
         onLayersPress={() => setLayersOpen(true)}
       />
       <MapLegend />
+      <TrailLegend />
 
-      <SectionHeader title="Prioridad de zonas" />
+      <SectionHeader
+        title="Prioridad de zonas"
+        description="Zona A es la más urgente (incidentes de severidad alta), B intermedia y C baja. Toca una zona para abrir su incidente principal."
+      />
       {hotspots.isLoading ? (
         <LoadingState />
       ) : (

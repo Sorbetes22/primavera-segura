@@ -62,12 +62,12 @@ export default function HistoricalComparison() {
             </Card>
           </View>
 
-          <SectionHeader title="Volumen de incidentes" />
+          <SectionHeader title="Volumen de incidentes" description="Cada par de barras compara el mismo tramo: el periodo actual contra el de referencia." />
           <Card>
             <PairedBarChart testID="paired-chart" current={c.current.intervals} reference={c.reference.intervals} currentLabel={c.current.label} referenceLabel={c.reference.label} />
           </Card>
 
-          <SectionHeader title="Indicadores" />
+          <SectionHeader title="Indicadores" description="Actual = periodo elegido. Ref. = periodo con el que se compara. Cambio = la diferencia entre ambos." />
           <Card testID="indicator-table">
             <View style={[styles.tr, styles.th]}>
               <Text style={[styles.td, styles.thText, styles.first]}>Indicador</Text>

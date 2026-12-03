@@ -23,6 +23,6 @@ export function Tag({ label, tone = 'neutral', testID }: { label: string; tone?:
 }
 
 const styles = StyleSheet.create({
-  tag: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  text: { fontSize: 11, fontWeight: '700' },
+  tag: { alignSelf: 'flex-start', borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 },
+  text: { fontSize: 11, fontWeight: '700', letterSpacing: 0.2 },
 });

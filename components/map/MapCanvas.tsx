@@ -4,18 +4,12 @@ import MapView, { Marker, Polygon, Polyline, UrlTile, type MapPressEvent, type R
 import { colors, radius, severityColors, spacing } from '@/constants/theme';
 import type { Incident } from '@/types/domain';
 import { Icon } from '@/components/ui/Icon';
+import { FOREST_FILL, lineLook } from './forestStyle';
+import { MAP_ATTRIBUTION, MEETING_POINTS } from '@/constants/forestMap';
 import { DEFAULT_REGION, type LayerKind, type MapCanvasProps } from './mapTypes';
 
 export { DEFAULT_REGION, type LayerKind, type MapCanvasProps };
 
-
-const LAYER_STYLE: Record<LayerKind, { color: string; width: number; dash?: number[] }> = {
-	trail: { color: colors.map.trail, width: 2, dash: [6, 4] },
-	road: { color: colors.map.road, width: 3 },
-	stream: { color: colors.map.stream, width: 2 },
-	contour: { color: colors.map.contour, width: 1 },
-	forest: { color: colors.map.forest, width: 1 },
-};
 
 const INCIDENT_ICON: Record<Incident['type'], 'plus' | 'wind' | 'search' | 'zap' | 'alert-circle'> = {
 	rescate: 'plus',
@@ -36,7 +30,8 @@ export function MapCanvas({
 	onIncidentPress,
 	me,
 	layers = [],
-	visibleLayers = ['trail', 'road', 'stream'],
+	visibleLayers = ['forest', 'trail', 'road', 'stream', 'evacuation'],
+	selectedTrailId,
 	zones = [],
 	onZonePress,
 	brigades = [],
@@ -48,7 +43,7 @@ export function MapCanvas({
 	onLayersPress,
 	onLocatePress,
 	onRegionChange,
-	caption = 'Cartografía ilustrativa',
+	caption = MAP_ATTRIBUTION,
 	testID = 'map',
 }: MapCanvasProps) {
 	const [region, setRegion] = useState<Region>(initialRegion);
@@ -105,23 +100,27 @@ export function MapCanvas({
 
 				{layers
 					.filter((l) => visibleLayers.includes(l.kind))
-					.map((l) =>
+					.map((l) => ({ l, look: lineLook(l, selectedTrailId) }))
+					.sort((x, y) => x.look.z - y.look.z)
+					.map(({ l, look }) =>
 						l.kind === 'forest' ? (
 							<Polygon
 								key={l.id}
 								testID={`layer-${l.id}`}
 								coordinates={l.coords.map((p) => ({ latitude: p.lat, longitude: p.lng }))}
-								fillColor={`${colors.map.forest}88`}
-								strokeColor={colors.map.forest}
+								fillColor={`${FOREST_FILL}88`}
+								strokeColor={look.color}
+								strokeWidth={look.width}
+								lineDashPattern={look.dash}
 							/>
 						) : (
 							<Polyline
 								key={l.id}
 								testID={`layer-${l.id}`}
 								coordinates={l.coords.map((p) => ({ latitude: p.lat, longitude: p.lng }))}
-								strokeColor={LAYER_STYLE[l.kind].color}
-								strokeWidth={LAYER_STYLE[l.kind].width}
-								lineDashPattern={LAYER_STYLE[l.kind].dash}
+								strokeColor={look.color}
+								strokeWidth={look.width}
+								lineDashPattern={look.dash}
 							/>
 						),
 					)}
@@ -158,6 +157,11 @@ export function MapCanvas({
 						</Marker>
 					))}
 
+				{visibleLayers.includes('evacuation')
+					? MEETING_POINTS.map((m) => (
+							<Marker key={m.id} testID={`meeting-${m.id}`} coordinate={{ latitude: m.point.lat, longitude: m.point.lng }} title={m.name} pinColor="#2F6A84" />
+						))
+					: null}
 				{me ? (
 					<Marker testID="me" coordinate={{ latitude: me.lat, longitude: me.lng }} title="Mi ubicación">
 						<View style={styles.meOuter}>

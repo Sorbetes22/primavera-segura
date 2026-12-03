@@ -1,4 +1,6 @@
+import { FOREST_LAYERS } from '@/constants/forestMap';
 import type {
+  BrigadeAlert,
   AuditEntry,
   Brigade,
   Incident,
@@ -174,15 +176,8 @@ export function createSeed() {
     { id: 'z-c', name: 'El Colli', priority: 'C', severity: 'baja', incidentCount: 3, brigades: 1, center: { lat: 20.6090, lng: -103.5130 }, polygon: square(20.609, -103.513, 0.006) },
   ];
 
-  const layers: LineFeature[] = [
-    { id: 't-1', name: 'Sendero Los Toboganes', kind: 'trail', coords: [{ lat: 20.6260, lng: -103.5440 }, { lat: 20.6214, lng: -103.5352 }, { lat: 20.6175, lng: -103.5298 }] },
-    { id: 't-2', name: 'Sendero Río Caliente', kind: 'trail', coords: [{ lat: 20.6450, lng: -103.5620 }, { lat: 20.6402, lng: -103.5561 }, { lat: 20.6330, lng: -103.5480 }] },
-    { id: 't-3', name: 'Sendero Cerro de San Miguel', kind: 'trail', coords: [{ lat: 20.6330, lng: -103.5350 }, { lat: 20.6301, lng: -103.5305 }, { lat: 20.6250, lng: -103.5260 }] },
-    { id: 'r-1', name: 'Camino de acceso Las Planillas', kind: 'road', coords: [{ lat: 20.6100, lng: -103.5500 }, { lat: 20.6155, lng: -103.5402 }, { lat: 20.6189, lng: -103.5281 }] },
-    { id: 's-1', name: 'Arroyo Río Caliente', kind: 'stream', coords: [{ lat: 20.6500, lng: -103.5700 }, { lat: 20.6420, lng: -103.5580 }, { lat: 20.6350, lng: -103.5500 }] },
-    { id: 'c-1', name: 'Curva 1700 m', kind: 'contour', coords: [{ lat: 20.6280, lng: -103.5400 }, { lat: 20.6320, lng: -103.5320 }, { lat: 20.6290, lng: -103.5250 }] },
-    { id: 'f-1', name: 'Bosque de pino-encino', kind: 'forest', coords: square(20.627, -103.538, 0.02) },
-  ];
+  // Cartografía real del bosque (OpenStreetMap): límite, rutas con nombre, brechas, caminos y arroyos.
+  const layers: LineFeature[] = [...FOREST_LAYERS];
 
   const packages: MapPackage[] = [
     { id: 'pk-planillas', name: 'Las Planillas · Los Toboganes', sizeMb: 42, downloaded: false, updatedAt: at(7, 0, 15) },
@@ -219,6 +214,7 @@ export function createSeed() {
     recoverRequests: [] as string[],
     invitations: [] as string[],
     folioSeq: 49,
+    alerts: [] as BrigadeAlert[],
   };
 }
 

@@ -64,6 +64,6 @@ const styles = StyleSheet.create({
   compact: { minHeight: 36, paddingHorizontal: spacing.md },
   link: { minHeight: 28, paddingHorizontal: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  label: { fontSize: 15, fontWeight: '600' },
+  label: { fontSize: 15, fontWeight: '700' },
   linkLabel: { fontSize: 13, fontWeight: '700' },
 });

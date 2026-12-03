@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { IncidentTags } from '@/components/domain';
 import { LayerSheet } from '@/components/map/LayerSheet';
 import { MapCanvas, type LayerKind } from '@/components/map/MapCanvas';
 import { MapLegend } from '@/components/map/MapLegend';
-import { Banner, Button, Card, ListRow, Screen, ScreenHeader, SearchBar } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { TrailLegend, TrailList } from '@/components/map/TrailGuide';
+import { Banner, Button, Card, ListRow, Screen, ScreenHeader, SearchBar, SectionHeader } from '@/components/ui';
+import { colors, fonts, spacing } from '@/constants/theme';
 import { useGeoIncidents, useMapLayers, useMyMission, useMyPosition, useRoute, useTrailSearch } from '@/hooks/queries';
-import { formatKm } from '@/lib/format';
+import { formatKm, SEVERITY_LABELS } from '@/lib/format';
 import { useServices } from '@/providers/ServicesProvider';
 import type { GeoPoint, Incident } from '@/types/domain';
 
@@ -32,11 +33,12 @@ export default function OperationalMap() {
 
   const [query, setQuery] = useState('');
   const trails = useTrailSearch(query);
-  const [visibleLayers, setVisibleLayers] = useState<LayerKind[]>(['forest', 'trail', 'road', 'stream']);
+  const [visibleLayers, setVisibleLayers] = useState<LayerKind[]>(['forest', 'trail', 'road', 'stream', 'evacuation']);
   const [layersOpen, setLayersOpen] = useState(false);
   const [pickedId, setSelectedId] = useState<string | null>(params.incidente ?? null);
   const [manualFocus, setFocus] = useState<GeoPoint | null>(null);
   const [picked, setPicked] = useState<GeoPoint | null>(null);
+  const [trailId, setTrailId] = useState<string | null>(null);
 
   const missionIncidentId = mission.data?.data?.incidentId;
   const all = useMemo(() => incidents.data?.data ?? [], [incidents.data]);
@@ -57,6 +59,18 @@ export default function OperationalMap() {
     if (q.length < 2) return [];
     return all.filter((i) => [i.folio, i.title, i.zone].some((f) => f.toLowerCase().includes(q)));
   }, [query, all]);
+
+  // Estilo "mapa primero": el mapa ocupa más de media pantalla y abajo va la lista de lo cercano.
+  const { height: windowHeight } = useWindowDimensions();
+  const mapHeight = Math.max(pickMode ? 380 : 330, Math.round(windowHeight * 0.55));
+  const nearby = useMemo(() => {
+    const here = gps.data;
+    return all
+      .filter((i) => i.id !== selectedId)
+      .map((i) => ({ incident: i, km: here ? distanceKm(here, i.location) : null }))
+      .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
+      .slice(0, 3);
+  }, [all, gps.data, selectedId]);
 
   const selected = all.find((i) => i.id === selectedId) ?? null;
   const isOther = selected && selected.id !== missionIncidentId;
@@ -107,7 +121,8 @@ export default function OperationalMap() {
       ) : null}
 
       <MapCanvas
-        height={pickMode ? 380 : 330}
+        height={mapHeight}
+        selectedTrailId={trailId}
         focus={focus}
         me={gps.data ?? null}
         incidents={pickMode ? [] : all}
@@ -124,6 +139,7 @@ export default function OperationalMap() {
         onLocatePress={() => gps.data && setFocus({ ...gps.data })}
       />
       <MapLegend />
+      <TrailLegend />
 
       {pickMode ? (
         <Button label="Usar esta ubicación" icon="check" disabled={!picked && !gps.data} onPress={usePicked} />
@@ -162,6 +178,42 @@ export default function OperationalMap() {
         </Card>
       ) : null}
 
+      {!pickMode && nearby.length ? (
+        <Card style={styles.sheet} testID="nearby-incidents">
+          <View style={styles.handle} />
+          <Text style={styles.sheetTitle}>Cerca de ti</Text>
+          <Text style={styles.meta}>Otros incidentes activos, del más cercano al más lejano. Toca uno para verlo en el mapa.</Text>
+          {nearby.map(({ incident: i, km }) => (
+            <ListRow
+              key={i.id}
+              icon="alert-triangle"
+              danger={i.severity === 'alta'}
+              title={i.title}
+              subtitle={`${SEVERITY_LABELS[i.severity]} · ${i.zone}`}
+              value={km !== null ? formatKm(km) : undefined}
+              onPress={() => selectIncident(i)}
+            />
+          ))}
+        </Card>
+      ) : null}
+
+      {!pickMode ? (
+        <>
+          <SectionHeader
+            title="Rutas del bosque"
+            description="Rutas reales de La Primavera. Toca una para verla resaltada en el mapa. Primero aparecen las de mayor riesgo."
+          />
+          <TrailList
+            selectedId={trailId}
+            onSelect={(t) => {
+              setTrailId(t.id === trailId ? null : t.id);
+              const seg = t.segments[0];
+              setFocus(seg[Math.floor(seg.length / 2)]);
+            }}
+          />
+        </>
+      ) : null}
+
       <LayerSheet visible={layersOpen} value={visibleLayers} onChange={setVisibleLayers} onClose={() => setLayersOpen(false)} />
     </Screen>
   );
@@ -173,4 +225,17 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12, color: colors.textMuted },
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
+  sheet: { borderTopLeftRadius: 18, borderTopRightRadius: 18, gap: 2, paddingBottom: spacing.sm },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: spacing.xs },
+  sheetTitle: { fontSize: 16, fontFamily: fonts.display, color: colors.text },
 });
+
+/** Distancia aproximada en km entre dos puntos (fórmula de haversine). */
+function distanceKm(a: GeoPoint, b: GeoPoint): number {
+  const R = 6371;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}

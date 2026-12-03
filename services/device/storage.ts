@@ -41,20 +41,39 @@ export const asyncStorageStore: KeyValueStore = {
 /**
  * Refresh token lives in the OS keychain / keystore (A1 · DEVICE).
  * Browsers have no keychain (expo-secure-store has no web implementation), so the
- * web build falls back to browser storage — acceptable for the demo, not for production web.
+ * web build keeps it in sessionStorage (per tab, survives reloads) — acceptable for the demo, not for production web.
  */
 export const secureStore: KeyValueStore =
 	Platform.OS === 'web'
-		? {
-			getItem: (k) => AsyncStorage.getItem(`secure:${k}`),
-			setItem: (k, v) => AsyncStorage.setItem(`secure:${k}`, v),
-			removeItem: (k) => AsyncStorage.removeItem(`secure:${k}`),
-		}
+		? // Web: la sesión vive en sessionStorage, que es propio de cada pestaña y aguanta recargar.
+			// Así en la demo una pestaña puede ser rescatista y otra coordinador al mismo tiempo.
+			{
+				getItem: async (k) => readSession(`secure:${k}`),
+				setItem: async (k, v) => writeSession(`secure:${k}`, v),
+				removeItem: async (k) => writeSession(`secure:${k}`, null),
+			}
 		: {
 			getItem: (k) => SecureStore.getItemAsync(k),
 			setItem: (k, v) => SecureStore.setItemAsync(k, v),
 			removeItem: (k) => SecureStore.deleteItemAsync(k),
 		};
+
+function readSession(key: string): string | null {
+	try {
+		return window.sessionStorage.getItem(key);
+	} catch {
+		return null;
+	}
+}
+
+function writeSession(key: string, value: string | null) {
+	try {
+		if (value === null) window.sessionStorage.removeItem(key);
+		else window.sessionStorage.setItem(key, value);
+	} catch {
+		// sin sessionStorage la sesión dura solo mientras la pestaña esté abierta
+	}
+}
 
 export async function readJson<T>(store: KeyValueStore, key: string, fallback: T): Promise<T> {
 	const raw = await store.getItem(key);

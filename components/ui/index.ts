@@ -8,6 +8,7 @@ export * from './DemoNotice';
 export * from './Icon';
 export * from './KpiCard';
 export * from './ListRow';
+export * from './PartnerLogos';
 export * from './ProgressBar';
 export * from './PromptSheet';
 export * from './Screen';

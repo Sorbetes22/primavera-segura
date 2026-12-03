@@ -14,9 +14,9 @@ describe('R2 · Mapa operativo', () => {
   it('shows search, base layers, pins by type & severity, controls, legend and the selected-incident card', async () => {
     expect(screen.getByLabelText('Buscar sendero, zona o incidente')).toBeTruthy();
     expect(screen.getByTestId('pin-inc-038')).toBeTruthy();
-    expect(screen.getByTestId('layer-t-1')).toBeTruthy(); // trail
-    expect(screen.getByTestId('layer-s-1')).toBeTruthy(); // stream
-    expect(screen.getByTestId('layer-f-1')).toBeTruthy(); // forest
+    expect(screen.getByTestId('layer-t-toboganes-0')).toBeTruthy(); // ruta real (OpenStreetMap)
+    expect(screen.getByTestId('layer-arroyo-0')).toBeTruthy(); // arroyo
+    expect(screen.getByTestId('layer-limite-0')).toBeTruthy(); // límite del bosque
     expect(screen.getByLabelText('Leyenda de severidad')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Acercar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Capas' })).toBeTruthy();
@@ -49,19 +49,19 @@ describe('R2 · Mapa operativo', () => {
 
   it('4a · Search → trail and incident results (GEO GET /trails?q=)', async () => {
     await fireEvent.changeText(screen.getByTestId('map-search'), 'Toboganes');
-    expect(await screen.findByText('Sendero Los Toboganes')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Toboganes' })).toBeTruthy();
     expect(screen.getByText('INC-026-041 · Excursionista lesionada')).toBeTruthy();
     expect(env.server.called('GET', '/trails')).toBe(true);
-    await pressRole('Sendero Los Toboganes');
-    expect(screen.queryByText('Sendero Los Toboganes')).toBeNull();
+    await pressRole('Toboganes');
+    expect(screen.queryByRole('button', { name: 'Toboganes' })).toBeNull();
   });
 
   it('4b · Layers → map updates', async () => {
     await pressRole('Capas');
     await fireEvent(await screen.findByRole('switch', { name: 'Arroyos' }), 'valueChange', false);
-    await waitFor(() => expect(screen.queryByTestId('layer-s-1')).toBeNull());
-    await fireEvent(screen.getByRole('switch', { name: 'Curvas de nivel' }), 'valueChange', true);
-    expect(await screen.findByTestId('layer-c-1')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('layer-arroyo-0')).toBeNull());
+    await fireEvent(screen.getByRole('switch', { name: 'Arroyos' }), 'valueChange', true);
+    expect(await screen.findByTestId('layer-arroyo-0')).toBeTruthy();
   });
 
   it('4c · Zoom and locate controls keep the map interactive', async () => {
@@ -75,5 +75,15 @@ describe('R2 · Mapa operativo', () => {
   it('5 · Tab Inicio → R1 Inicio del rescatista', async () => {
     await fireEvent.press(screen.getByTestId('tab-inicio'));
     await waitFor(() => expect(screen).toHavePathname('/responder'));
+  });
+
+  it('5 · Rutas del bosque: uso, dificultad y riesgo; al tocar una se resalta', async () => {
+    expect(screen.getByLabelText('Leyenda de rutas')).toBeTruthy();
+    expect(screen.getByTestId('trail-list')).toBeTruthy();
+    await pressRole('Ruta Brujitas');
+    expect(await screen.findByText('Ya está resaltada en el mapa de arriba.')).toBeTruthy();
+    expect(screen.getByText(/Por qué este riesgo: dificultad media/)).toBeTruthy();
+    await pressRole('Ciclismo 6', 'radio');
+    expect(await screen.findByText(/Solo bicicleta/)).toBeTruthy();
   });
 });

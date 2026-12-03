@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { colors, radius, spacing } from '@/constants/theme';
+// Seleccionado = relleno verde pino (se distingue de un vistazo); el resto, contorno sobre papel.
 
 export interface ChipOption<T extends string> {
   value: T;
@@ -59,12 +60,12 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: spacing.md,
     paddingVertical: 7,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  selected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
   text: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
-  selectedText: { color: colors.primary },
+  selectedText: { color: '#FFFFFF' },
 });

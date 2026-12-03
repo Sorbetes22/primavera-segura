@@ -1,11 +1,23 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ImageBackground, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Banner, Button, Checkbox, Icon, TextField } from '@/components/ui';
-import { colors, radius, spacing, typography } from '@/constants/theme';
+import { Banner, Button, Checkbox, Icon, PartnerLogos, TextField } from '@/components/ui';
+import { pickHeroPhoto } from '@/constants/heroPhotos';
+import { colors, fonts, radius, spacing, typography } from '@/constants/theme';
 import { isValidEmail } from '@/lib/validation';
 import { useAuth } from '@/providers/AuthProvider';
 import { LoginError } from '@/services/auth/authService';
+
+/**
+ * Degradado sobre la foto: claro arriba para que se vea el bosque y más oscuro abajo, donde va el texto.
+ * En el celular usa el gradiente nativo de React Native; en la web, el de CSS.
+ */
+const HERO_GRADIENT = 'linear-gradient(180deg, rgba(12,36,28,0.12) 0%, rgba(12,36,28,0.35) 55%, rgba(12,36,28,0.68) 100%)';
+const heroShadeGradient = Platform.OS === 'web' ? ({ backgroundImage: HERO_GRADIENT } as object) : { experimental_backgroundImage: HERO_GRADIENT };
+
+
+/** La foto llena todo el espacio aunque la pantalla sea más grande que la imagen (en web no lo hacía solo). */
+const COVER = { width: '100%', height: '100%' } as const;
 
 /**
  * A1 · Inicio de sesión (01 Acceso)
@@ -21,6 +33,8 @@ export default function LoginScreen() {
 	const [error, setError] = useState<string | null>(null);
 	const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 	const [notice, setNotice] = useState<string | null>(null);
+	// Una foto distinta del bosque cada vez que se abre la pantalla.
+	const [photo] = useState(() => pickHeroPhoto());
 
 	const submit = async () => {
 		setNotice(null);
@@ -58,14 +72,18 @@ export default function LoginScreen() {
 		<SafeAreaView style={styles.safe} edges={['bottom']}>
 			<KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
 				<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
-					<View style={styles.hero}>
+					<ImageBackground source={photo.source} resizeMode="cover" imageStyle={COVER} style={styles.hero} testID="login-hero">
+						<View pointerEvents="none" style={[styles.heroShade, heroShadeGradient]} />
+						<Text style={styles.heroCredit} accessibilityLabel={`${photo.description}. Foto: ${photo.credit}`}>
+							Foto: {photo.credit}
+						</Text>
 						<View style={styles.logo}>
 							<Icon name="feather" size={22} color="#FFFFFF" />
 						</View>
 						<Text style={styles.heroTitle}>Primavera segura</Text>
 						<Text style={styles.heroSubtitle}>Respuesta y Monitoreo</Text>
 						<Text style={styles.heroCaption}>Cuidar el bosque. Conectar la respuesta.</Text>
-					</View>
+					</ImageBackground>
 
 					<View style={styles.form}>
 						<View>
@@ -119,6 +137,8 @@ export default function LoginScreen() {
 							<Text style={styles.demoText}>Proyecto universitario · Datos ficticios. No sustituye a los servicios de emergencia.</Text>
 							<Text style={styles.demoText}>¿Necesitas una cuenta? Contacta a tu coordinación.</Text>
 						</View>
+
+						<PartnerLogos />
 					</View>
 				</ScrollView>
 			</KeyboardAvoidingView>
@@ -129,11 +149,13 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
 	safe: { flex: 1, backgroundColor: colors.background },
 	scroll: { flexGrow: 1 },
-	hero: { backgroundColor: colors.primary, paddingTop: 72, paddingBottom: spacing.xxl, paddingHorizontal: spacing.xl, gap: 4 },
+	hero: { backgroundColor: colors.primary, paddingTop: 72, paddingBottom: spacing.xxl, paddingHorizontal: spacing.xl, gap: 4, overflow: 'hidden' },
+	heroShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+	heroCredit: { position: 'absolute', top: spacing.md, right: spacing.lg, fontSize: 9, color: 'rgba(255,255,255,0.8)', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
 	logo: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', marginBottom: 36 },
-	heroTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '700' },
-	heroSubtitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
-	heroCaption: { color: 'rgba(255,255,255,0.8)', fontSize: 12 },
+	heroTitle: { color: '#FFFFFF', fontSize: 28, fontFamily: fonts.display, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 6 },
+	heroSubtitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 6 },
+	heroCaption: { color: 'rgba(255,255,255,0.9)', fontSize: 12, textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 4 },
 	form: { padding: spacing.xl, gap: spacing.md, marginTop: -spacing.md, backgroundColor: colors.background, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
 	between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 	rbac: { flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },

@@ -76,7 +76,7 @@ export default function BrigadesAndMissions() {
         <Tag label={`${all.reduce((n, b) => n + b.members, 0)} integrantes`} />
       </View>
 
-      <SectionHeader title="Nueva asignación" />
+      <SectionHeader title="Nueva asignación" description="Elige un incidente pendiente, una brigada libre y escribe qué debe hacer al llegar." />
       <Card>
         {selectedIncident ? (
           <View style={styles.between}>
@@ -107,7 +107,10 @@ export default function BrigadesAndMissions() {
       </Card>
       {result ? <Banner tone={result.tone} message={result.text} testID="assign-result" /> : null}
 
-      <SectionHeader title="Seguimiento en campo" actionLabel="Ver mapa" onAction={() => router.navigate('/coordinador/zonas')} />
+      <SectionHeader
+        title="Seguimiento en campo"
+        description="Las brigadas que ahora están atendiendo una misión y cómo van."
+        actionLabel="Ver mapa" onAction={() => router.navigate('/coordinador/zonas')} />
       {brigades.isLoading ? (
         <LoadingState />
       ) : (

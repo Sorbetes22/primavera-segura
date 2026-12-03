@@ -1,26 +1,31 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { colors, spacing } from '@/constants/theme';
-import { formatKm, STATUS_LABELS } from '@/lib/format';
-import type { Mission } from '@/types/domain';
-import { SeverityTag } from './IncidentTags';
+import { colors, fonts, spacing } from '@/constants/theme';
+import { formatKm, SEVERITY_LABELS, STATUS_LABELS } from '@/lib/format';
+import type { Mission, Severity } from '@/types/domain';
 
-/** R1 · Active mission card (INC-026-041, ETA 12 min). */
+const STAMP: Record<Severity, string> = { alta: colors.danger, media: colors.warning, baja: colors.success };
+
+/** R1 · Misión activa con estilo de ficha de bitácora: folio arriba y un "sello" con la severidad. */
 export function MissionCard({ mission, onOpen }: { mission: Mission; onOpen: () => void }) {
   const { incident, brigade } = mission;
+  const stamp = STAMP[incident.severity];
   return (
-    <Card tone="primary" testID="mission-card">
+    <Card testID="mission-card" style={styles.card}>
       <View style={styles.top}>
-        <Text style={styles.eyebrow}>TU MISIÓN ACTIVA</Text>
-        <SeverityTag severity={incident.severity} />
+        <View>
+          <Text style={styles.eyebrow}>TU MISIÓN ACTIVA</Text>
+          <Text style={styles.folio}>Folio {incident.folio}</Text>
+        </View>
+        <View style={[styles.stamp, { borderColor: stamp }]} accessibilityLabel={`Severidad ${SEVERITY_LABELS[incident.severity]}`}>
+          <Text style={[styles.stampText, { color: stamp }]}>{SEVERITY_LABELS[incident.severity]}</Text>
+        </View>
       </View>
       <Text style={styles.title}>
         {incident.type === 'rescate' ? 'Rescate en' : 'Atención en'} {incident.zone}
       </Text>
-      <Text style={styles.meta}>
-        {incident.folio} · {incident.title}
-      </Text>
+      <Text style={styles.meta}>{incident.title}</Text>
       <View style={styles.row}>
         <View>
           <Text style={styles.stage}>{STATUS_LABELS[incident.status]}</Text>
@@ -39,12 +44,25 @@ export function MissionCard({ mission, onOpen }: { mission: Mission; onOpen: () 
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  eyebrow: { fontSize: 10, fontWeight: '800', color: colors.primary, letterSpacing: 0.6 },
-  title: { fontSize: 20, fontWeight: '800', color: colors.text },
+  card: { borderLeftWidth: 4, borderLeftColor: colors.accent },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  eyebrow: { fontSize: 10, fontWeight: '800', color: colors.accent, letterSpacing: 0.8 },
+  folio: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  stamp: { borderWidth: 2, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 2, transform: [{ rotate: '-6deg' }] },
+  stampText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
+  title: { fontSize: 20, fontFamily: fonts.display, color: colors.text },
   meta: { fontSize: 12, color: colors.textMuted },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingVertical: spacing.sm },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+    borderTopColor: colors.border,
+    marginTop: spacing.xs,
+  },
   stage: { fontSize: 14, fontWeight: '700', color: colors.text },
   eta: { alignItems: 'flex-end' },
-  etaValue: { fontSize: 24, fontWeight: '800', color: colors.primary },
+  etaValue: { fontSize: 24, fontFamily: fonts.display, color: colors.primary },
 });

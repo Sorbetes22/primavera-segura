@@ -14,6 +14,7 @@ export const tabScreenOptions = {
   headerShown: false,
   tabBarActiveTintColor: colors.primary,
   tabBarInactiveTintColor: colors.textMuted,
-  tabBarLabelStyle: { fontSize: 11, fontWeight: '600' as const },
+  tabBarLabelStyle: { fontSize: 11, fontWeight: '700' as const },
+  tabBarActiveBackgroundColor: colors.primarySoft,
   tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
 };

@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import NetInfo from '@react-native-community/netinfo';
+import { DEMO_POSITION } from '@/constants/forestMap';
 import type { GeoPoint } from '@/types/domain';
 import type { EvidenceFile } from '@/lib/validation';
 
@@ -37,6 +38,16 @@ export const expoLocation: LocationService = {
     if (status !== 'granted') throw new PermissionDeniedError('ubicación');
     const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
     return { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy ?? undefined };
+  },
+};
+
+/**
+ * GPS de demostración: siempre te ubica dentro del Bosque La Primavera (ruta Kawabonga), aunque estés en otra
+ * ciudad o sin internet. Solo se usa en el modo demo; en el celular real se usa el GPS del equipo.
+ */
+export const demoLocation: LocationService = {
+  async getCurrentPosition() {
+    return { ...DEMO_POSITION };
   },
 };
 

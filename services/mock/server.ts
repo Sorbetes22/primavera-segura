@@ -5,6 +5,8 @@ import { NetworkError } from '@/services/http/errors';
 import type { Transport, TransportRequest, TransportResponse } from '@/services/http/transport';
 import type { QueueItem } from '@/services/sync/queue';
 import type { Incident, IncidentStatus, Mission, Role, StatsCompare } from '@/types/domain';
+import { TRAILS } from '@/constants/forestMap';
+import { loadDemoDb, saveDemoDb, watchOtherTabs } from './persist';
 import { createSeed, type MockDb, type MockUser } from './seed';
 
 type Ctx = { req: TransportRequest; params: Record<string, string>; query: Record<string, string>; body: any; user: MockUser | null };
@@ -27,9 +29,30 @@ function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: num
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
+
+/** Ruta asignada a cada brigada en la demo, para moverla sobre un sendero real. */
+const BRIGADE_TRAILS: Record<string, string> = { 'b-bravo': 'Kawabonga', 'b-alfa': 'Avenida del Bosque', 'b-delta': 'Vampiritos', 'b-eco': 'Mosca' };
+const PATROL_SECONDS = 90;
+
+function movingBrigade<T extends { id: string; status: string; position?: { lat: number; lng: number; at?: string } | null }>(b: T): T {
+  if (b.status !== 'in_field') return b;
+  const trail = TRAILS.find((t) => t.name === BRIGADE_TRAILS[b.id]);
+  const path = trail?.segments[0];
+  if (!path || path.length < 2) return b;
+  const phase = ((Date.now() / 1000) % (PATROL_SECONDS * 2)) / PATROL_SECONDS;
+  const f = phase <= 1 ? phase : 2 - phase;
+  const idx = f * (path.length - 1);
+  const i = Math.min(Math.floor(idx), path.length - 2);
+  const t = idx - i;
+  const p = { lat: path[i].lat + (path[i + 1].lat - path[i].lat) * t, lng: path[i].lng + (path[i + 1].lng - path[i].lng) * t };
+  return { ...b, position: { ...p, at: new Date().toISOString() } };
+}
+
 export interface MockServerOptions {
   latencyMs?: number;
   db?: MockDb;
+  /** Web demo: guarda el estado en el navegador y lo comparte entre pestañas. */
+  persist?: boolean;
 }
 
 /**
@@ -39,9 +62,14 @@ export interface MockServerOptions {
  */
 export function createMockServer(opts: MockServerOptions = {}) {
   const db = opts.db ?? createSeed();
+  if (opts.persist) {
+    loadDemoDb(db);
+    watchOtherTabs(db);
+  }
   const tokenVersion = new Map<string, number>();
   let online = true;
-  let idSeq = 1000;
+  // Con persistencia, los ids nuevos no deben chocar con los que quedaron guardados.
+  let idSeq = opts.persist ? Number(String(Date.now()).slice(-8)) : 1000;
   const nextId = (p: string) => `${p}-${idSeq++}`;
   const requestLog: { method: string; path: string; body?: unknown; query?: TransportRequest['query'] }[] = [];
 
@@ -398,7 +426,20 @@ export function createMockServer(opts: MockServerOptions = {}) {
     });
   });
   route('GET', '/brigades', 'brigades:read', ({ query }) => ok(query.status ? db.brigades.filter((b) => b.status === query.status) : db.brigades));
-  route('GET', '/brigades/positions', 'brigades:read', () => ok(db.brigades));
+  // Demo: las brigadas en campo avanzan poco a poco sobre rutas reales del bosque (ida y vuelta).
+  route('GET', '/brigades/positions', 'brigades:read', () => ok(db.brigades.map((b) => movingBrigade(b))));
+  route('POST', '/alerts', 'missions:assign', ({ body, user }) => {
+    if (!body.message?.trim()) return fail(422, 'validation_error', 'Escribe el mensaje de la alerta');
+    const alert = { id: nextId('al'), kind: body.kind ?? 'general', message: String(body.message).trim(), zone: body.zone, at: new Date().toISOString(), by: user?.name ?? 'Coordinación' };
+    db.alerts.unshift(alert);
+    audit(user, 'Alerta enviada a brigadas', 'alert', alert.id);
+    return ok(alert, 201);
+  });
+  route('GET', '/alerts/latest', 'auth', () => {
+    const last = db.alerts[0];
+    const fresh = last && Date.now() - new Date(last.at).getTime() < 60 * 60 * 1000;
+    return ok(fresh ? last : null);
+  });
   route('GET', '/brigades/:id/position', 'incidents:read', ({ params }) => {
     const b = db.brigades.find((x) => x.id === params.id);
     return b ? ok(b.position ?? null) : fail(404, 'not_found', 'Brigada no encontrada');
@@ -464,7 +505,15 @@ export function createMockServer(opts: MockServerOptions = {}) {
   route('GET', '/geo/layers', 'auth', () => ok(db.layers));
   route('GET', '/trails', 'auth', ({ query }) => {
     const q = (query.q ?? '').toLowerCase();
-    return ok(db.layers.filter((l) => (l.kind === 'trail' || l.kind === 'road') && l.name.toLowerCase().includes(q)));
+    // Una sola entrada por ruta (algunas rutas tienen varios tramos) y sin brechas sin nombre.
+    const seen = new Set<string>();
+    return ok(
+      db.layers.filter((l) => {
+        if (!(l.kind === 'trail' || l.kind === 'road') || !l.name || !l.name.toLowerCase().includes(q) || seen.has(l.name)) return false;
+        seen.add(l.name);
+        return true;
+      }),
+    );
   });
   route('GET', '/zones/hotspots', 'stats:read', ({ query }) => {
     const sorted = [...db.zones].sort((a, b) =>
@@ -584,7 +633,9 @@ export function createMockServer(opts: MockServerOptions = {}) {
         if (perm !== 'auth' && !can(user.role, perm))
           return fail(403, 'SEG-403', `Tu rol (${ROLE_LABELS[user.role]}) no tiene el permiso "${PERMISSIONS[perm].label}".`, { permission: perm });
       }
-      return handler({ req, params, query, body: req.body ?? {}, user });
+      const res = await handler({ req, params, query, body: req.body ?? {}, user });
+      if (opts.persist && req.method !== 'GET') saveDemoDb(db);
+      return res;
     }
     return fail(404, 'not_found', `Ruta no encontrada: ${req.method} ${req.path}`);
   };

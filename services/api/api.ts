@@ -2,6 +2,8 @@ import { config } from '@/constants/config';
 import type { HttpClient } from '@/services/http/client';
 import type {
   AdminStats,
+  AlertKind,
+  BrigadeAlert,
   AuditEntry,
   Brigade,
   CatalogItem,
@@ -93,6 +95,10 @@ export function createApi(http: HttpClient) {
     },
     brigades: {
       list: (status?: Brigade['status']) => http.get<Brigade[]>('/brigades', { query: { status } }),
+    },
+    alerts: {
+      send: (kind: AlertKind, message: string, zone?: string) => http.post<BrigadeAlert>('/alerts', { kind, message, zone }),
+      latest: () => http.get<BrigadeAlert | null>('/alerts/latest'),
     },
     missions: {
       assign: (incidentId: string, brigadeId: string, instruction: string) =>

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { BarChart } from '@/components/charts/BarChart';
 import { DonutChart } from '@/components/charts/DonutChart';
-import { DataConfidenceAlert } from '@/components/domain';
+import { AlertComposer, DataConfidenceAlert } from '@/components/domain';
 import { Card, ChipGroup, DemoNotice, ErrorState, Icon, KpiCard, LoadingState, Screen, ScreenHeader, SectionHeader } from '@/components/ui';
 import { colors, spacing } from '@/constants/theme';
 import { useBrigades, useStatsSummary } from '@/hooks/queries';
@@ -31,19 +31,23 @@ export default function CoordinatorDashboard() {
     <Screen
       refreshing={summary.isFetching}
       onRefresh={() => void summary.refetch()}
-      header={<ScreenHeader eyebrow="La Primavera · Coordinación / Coordinador" title="Resumen operativo" subtitle={`Hola, ${firstName} · Lunes 19 de octubre`} right={<LogoutButton />} />}
+      header={<ScreenHeader eyebrow="La Primavera · Coordinación / Coordinador" title="Resumen operativo" subtitle={`Hola, ${firstName} · Lunes 19 de octubre`} partners right={<LogoutButton />} />}
     >
-      <ChipGroup<PeriodKey>
-        accessibilityLabel="Periodo"
-        value={period}
-        onChange={setPeriod}
-        options={[
-          { value: 'mes', label: PERIODS.mes.label },
-          { value: 'semana', label: 'Semana' },
-          { value: 'hoy', label: 'Hoy' },
-        ]}
-      />
+      <View style={styles.periodBox}>
+        <Text style={styles.periodLabel}>Ver datos de:</Text>
+        <ChipGroup<PeriodKey>
+          accessibilityLabel="Periodo"
+          value={period}
+          onChange={setPeriod}
+          options={[
+            { value: 'mes', label: PERIODS.mes.label },
+            { value: 'semana', label: 'Semana' },
+            { value: 'hoy', label: 'Hoy' },
+          ]}
+        />
+      </View>
       <DemoNotice />
+      <AlertComposer />
 
       {summary.isLoading ? (
         <LoadingState label="Calculando resumen…" />
@@ -52,22 +56,60 @@ export default function CoordinatorDashboard() {
       ) : (
         <>
           <DataConfidenceAlert sampleSize={s.sampleSize} />
+          <Text style={styles.group}>Ahora mismo en el bosque</Text>
           <View style={styles.grid}>
-            <KpiCard testID="kpi-active" label="Incidentes activos" value={s.activeIncidents} caption={`${s.highSeverity} de severidad alta`} tone="danger" />
-            <KpiCard testID="kpi-brigades" label="Brigadas en campo" value={`${s.brigadesInField} / ${s.brigadesTotal}`} caption={`${s.membersInField} de ${s.membersTotal} integrantes`} tone="primary" />
+            <KpiCard
+              testID="kpi-active"
+              icon="alert-triangle"
+              label="Incidentes activos"
+              value={s.activeIncidents}
+              caption={`${s.highSeverity} de severidad alta`}
+              hint="Casos abiertos que todavía necesitan atención."
+              tone="danger"
+            />
+            <KpiCard
+              testID="kpi-brigades"
+              icon="users"
+              label="Brigadas en campo"
+              value={`${s.brigadesInField} / ${s.brigadesTotal}`}
+              caption={`${s.membersInField} de ${s.membersTotal} integrantes`}
+              hint={`Equipos atendiendo un caso ahora, de los ${s.brigadesTotal} que hay.`}
+              tone="primary"
+            />
           </View>
+          <Text style={styles.group}>En el periodo elegido</Text>
           <View style={styles.grid}>
-            <KpiCard testID="kpi-reports" label="Reportados en el periodo" value={s.reportsInPeriod} caption={`+${s.reportsDeltaPct} % vs. periodo anterior`} />
-            <KpiCard testID="kpi-response" label="Respuesta promedio" value={`${s.avgResponseMinutes} min`} caption={`${Math.abs(s.avgResponseDeltaMinutes)} min menos que sep`} tone="primary" />
+            <KpiCard
+              testID="kpi-reports"
+              icon="file-text"
+              label="Reportados en el periodo"
+              value={s.reportsInPeriod}
+              caption={`+${s.reportsDeltaPct} % vs. periodo anterior`}
+              hint="Todos los incidentes registrados en esas fechas."
+            />
+            <KpiCard
+              testID="kpi-response"
+              icon="clock"
+              label="Respuesta promedio"
+              value={`${s.avgResponseMinutes} min`}
+              caption={`${Math.abs(s.avgResponseDeltaMinutes)} min ${s.avgResponseDeltaMinutes <= 0 ? 'menos' : 'más'} que el periodo anterior`}
+              hint="Lo que tarda en promedio la respuesta desde que llega el reporte."
+              tone="primary"
+            />
           </View>
 
-          <SectionHeader title="Incidencia del periodo" actionLabel="Comparar →" onAction={() => router.push('/coordinador/comparacion')} />
+          <SectionHeader
+            title="Incidencia del periodo"
+            description="Cuántos incidentes hubo en cada tramo de fechas. La barra oscura es el tramo más reciente."
+            actionLabel="Comparar →"
+            onAction={() => router.push('/coordinador/comparacion')}
+          />
           <Card>
             <Text style={styles.caption}>Incidentes por intervalo · {p.label}</Text>
             <BarChart data={s.intervals} title="Incidentes por intervalo" testID="bar-chart" />
           </Card>
 
-          <SectionHeader title="Estado de la respuesta" />
+          <SectionHeader title="Estado de la respuesta" description="En qué etapa va cada incidente del periodo, de pendiente a cerrado. El porcentaje del centro son los ya cerrados." />
           <Card>
             <DonutChart
               testID="donut-chart"
@@ -99,6 +141,9 @@ export default function CoordinatorDashboard() {
 }
 
 const styles = StyleSheet.create({
+  periodBox: { gap: 6 },
+  periodLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
+  group: { fontSize: 12, fontWeight: '700', color: colors.accent, letterSpacing: 0.3, marginBottom: -spacing.sm },
   grid: { flexDirection: 'row', gap: spacing.md },
   caption: { fontSize: 12, color: colors.textMuted },
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },

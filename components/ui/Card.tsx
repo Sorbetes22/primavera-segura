@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, radius, shadow, spacing } from '@/constants/theme';
 
 export interface CardProps {
   children: ReactNode;
@@ -14,13 +14,13 @@ export interface CardProps {
 const tones = {
   default: { backgroundColor: colors.surface, borderColor: colors.border },
   muted: { backgroundColor: colors.surfaceMuted, borderColor: colors.surfaceMuted },
-  primary: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
-  warning: { backgroundColor: colors.warningSoft, borderColor: '#F1D9AE' },
-  danger: { backgroundColor: colors.dangerSoft, borderColor: '#F2C6C0' },
+  primary: { backgroundColor: colors.primarySoft, borderColor: '#CFDDCD' },
+  warning: { backgroundColor: colors.warningSoft, borderColor: '#EED7AE' },
+  danger: { backgroundColor: colors.dangerSoft, borderColor: '#EFC9C2' },
 };
 
 export function Card({ children, onPress, tone = 'default', style, testID, accessibilityLabel }: CardProps) {
-  const content = [styles.card, tones[tone], style];
+  const content = [styles.card, tone === 'default' && shadow, tones[tone], style];
   if (onPress) {
     return (
       <Pressable

@@ -22,6 +22,8 @@ export interface MapCanvasProps {
 	me?: GeoPoint | null;
 	layers?: LineFeature[];
 	visibleLayers?: LayerKind[];
+	/** Ruta resaltada (id de constants/forestMap). */
+	selectedTrailId?: string | null;
 	zones?: Zone[];
 	onZonePress?: (z: Zone) => void;
 	brigades?: Brigade[];

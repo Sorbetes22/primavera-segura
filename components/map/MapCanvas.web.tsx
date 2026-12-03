@@ -4,6 +4,8 @@ import Svg, { Circle, Polygon, Polyline, Rect } from 'react-native-svg';
 import { Icon } from '@/components/ui/Icon';
 import { colors, radius, severityColors, spacing } from '@/constants/theme';
 import type { GeoPoint, Incident } from '@/types/domain';
+import { FOREST_FILL, lineLook, OUTSIDE_FILL } from './forestStyle';
+import { MAP_ATTRIBUTION, MEETING_POINTS } from '@/constants/forestMap';
 import { DEFAULT_REGION, type LayerKind, type MapCanvasProps, type MapRegion } from './mapTypes';
 
 export { DEFAULT_REGION, type LayerKind, type MapCanvasProps };
@@ -13,14 +15,6 @@ export { DEFAULT_REGION, type LayerKind, type MapCanvasProps };
  * same data (pins, zones, layers, route, own position, pick mode) is drawn as an
  * SVG projection of the current region. Same props as the native component.
  */
-const LAYER_STYLE: Record<LayerKind, { color: string; width: number; dash?: string }> = {
-	trail: { color: colors.map.trail, width: 2, dash: '6 4' },
-	road: { color: colors.map.road, width: 3 },
-	stream: { color: colors.map.stream, width: 2 },
-	contour: { color: colors.map.contour, width: 1 },
-	forest: { color: colors.map.forest, width: 1 },
-};
-
 const INCIDENT_ICON: Record<Incident['type'], 'plus' | 'wind' | 'search' | 'zap' | 'alert-circle'> = {
 	rescate: 'plus',
 	humo: 'wind',
@@ -38,7 +32,8 @@ export function MapCanvas({
 	onIncidentPress,
 	me,
 	layers = [],
-	visibleLayers = ['trail', 'road', 'stream'],
+	visibleLayers = ['forest', 'trail', 'road', 'stream', 'evacuation'],
+	selectedTrailId,
 	zones = [],
 	onZonePress,
 	brigades = [],
@@ -49,7 +44,7 @@ export function MapCanvas({
 	onLayersPress,
 	onLocatePress,
 	onRegionChange,
-	caption = 'Cartografía ilustrativa',
+	caption = MAP_ATTRIBUTION,
 	testID = 'map',
 }: MapCanvasProps) {
 	const [region, setRegion] = useState<MapRegion>(initialRegion);
@@ -109,20 +104,32 @@ export function MapCanvas({
 		<View style={[styles.wrap, { height }]} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
 			<Pressable testID={testID} accessibilityLabel="Mapa" style={StyleSheet.absoluteFill} onPress={onMapPress ? handlePress : undefined}>
 				<Svg width={width} height={height}>
-					<Rect x={0} y={0} width={width} height={height} fill="#E9F1EA" />
+					<Rect x={0} y={0} width={width} height={height} fill={OUTSIDE_FILL} />
 					{layers
 						.filter((l) => visibleLayers.includes(l.kind))
-						.map((l) =>
+						.map((l) => ({ l, look: lineLook(l, selectedTrailId) }))
+						.sort((a, b) => a.look.z - b.look.z)
+						.map(({ l, look }) =>
 							l.kind === 'forest' ? (
-								<Polygon key={l.id} points={points(l.coords)} fill={colors.map.forest} fillOpacity={0.7} stroke={colors.map.forest} />
+								<Polygon
+									key={l.id}
+									points={points(l.coords)}
+									fill={FOREST_FILL}
+									fillOpacity={0.9}
+									stroke={look.color}
+									strokeWidth={look.width}
+									strokeDasharray={look.dash?.join(' ')}
+								/>
 							) : (
 								<Polyline
 									key={l.id}
 									points={points(l.coords)}
 									fill="none"
-									stroke={LAYER_STYLE[l.kind].color}
-									strokeWidth={LAYER_STYLE[l.kind].width}
-									strokeDasharray={LAYER_STYLE[l.kind].dash}
+									stroke={look.color}
+									strokeWidth={look.width}
+									strokeDasharray={look.dash?.join(' ')}
+									strokeLinecap="round"
+									strokeLinejoin="round"
 								/>
 							),
 						)}
@@ -170,6 +177,11 @@ export function MapCanvas({
 						`brigade-${b.id}`,
 					),
 				)}
+			{visibleLayers.includes('evacuation')
+				? MEETING_POINTS.map((m) =>
+						marker(m.id, m.point, 22, <View style={styles.meeting}><Icon name="flag" size={12} color="#FFFFFF" /></View>, undefined, m.name, `meeting-${m.id}`),
+					)
+				: null}
 			{me ? marker('me', me, 22, <View style={styles.meOuter}><View style={styles.meInner} /></View>, undefined, 'Mi ubicación', 'me') : null}
 			{picked ? marker('picked', picked, 26, <Icon name="map-pin" size={26} color={colors.primary} />, undefined, 'Ubicación ajustada', 'picked') : null}
 
@@ -199,17 +211,18 @@ function MapButton({ icon, label, onPress }: { icon: 'plus' | 'minus' | 'layers'
 }
 
 const styles = StyleSheet.create({
-	wrap: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#E9F1EA' },
+	wrap: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: OUTSIDE_FILL },
 	marker: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
 	pin: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
 	pinSelected: { transform: [{ scale: 1.25 }] },
 	brigade: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.info, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
 	brigadeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+	meeting: { width: 22, height: 22, borderRadius: 4, backgroundColor: '#2F6A84', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
 	meOuter: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#2E6B8A44', alignItems: 'center', justifyContent: 'center' },
 	meInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.info, borderWidth: 2, borderColor: '#FFFFFF' },
 	controls: { position: 'absolute', right: spacing.sm, bottom: spacing.xxl, gap: 6 },
 	ctrl: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
 	north: { position: 'absolute', right: spacing.sm, top: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.sm, padding: 4, alignItems: 'center' },
 	northText: { fontSize: 9, fontWeight: '700' },
-	caption: { position: 'absolute', right: spacing.sm, bottom: 4, fontSize: 9, color: colors.textMuted },
+	caption: { position: 'absolute', left: spacing.sm, bottom: 4, fontSize: 9, color: colors.textMuted, backgroundColor: '#FFFFFFAA', paddingHorizontal: 4, borderRadius: 3 },
 });

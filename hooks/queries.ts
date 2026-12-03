@@ -3,7 +3,7 @@ import { config } from '@/constants/config';
 import { useServices } from '@/providers/ServicesProvider';
 import type { IncidentQuery } from '@/services/api/api';
 import type { BBox } from '@/services/geo/geoService';
-import type { ComparePeriod, GeoPoint, UserPreferences } from '@/types/domain';
+import type { AlertKind, ComparePeriod, GeoPoint, UserPreferences } from '@/types/domain';
 
 export const qk = {
   me: ['me'] as const,
@@ -206,4 +206,24 @@ export function useMyPosition() {
 export function useRemoteSyncStatus(enabled: boolean) {
   const { sync } = useServices();
   return useQuery({ queryKey: ['sync', 'remote'], queryFn: sync.remoteStatus, enabled });
+}
+
+/** Última alerta general de coordinación. En la demo se consulta cada pocos segundos (no hay push real). */
+export function useLatestAlert(enabled = true) {
+  const { api } = useServices();
+  return useQuery({
+    queryKey: ['alerts', 'latest'],
+    queryFn: api.alerts.latest,
+    enabled,
+    refetchInterval: process.env.NODE_ENV === 'test' ? false : 4000,
+  });
+}
+
+export function useSendAlert() {
+  const { api } = useServices();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ kind, message, zone }: { kind: AlertKind; message: string; zone?: string }) => api.alerts.send(kind, message, zone),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['alerts'] }),
+  });
 }

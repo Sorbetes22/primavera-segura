@@ -23,7 +23,7 @@ export default function AdminHome() {
   const healthy = health.data?.status === 'ok';
 
   return (
-    <Screen header={<ScreenHeader eyebrow="La Primavera · Inicio / Administrador" title={`Hola, ${firstName}`} subtitle="Administradora · Estado general del sistema" right={<LogoutButton />} />}>
+    <Screen header={<ScreenHeader eyebrow="La Primavera · Inicio / Administrador" title={`Hola, ${firstName}`} subtitle="Administradora · Estado general del sistema" partners right={<LogoutButton />} />}>
       <Card tone={healthy ? 'primary' : 'warning'} testID="service-health">
         <View style={styles.row}>
           <Icon name="server" color={healthy ? colors.primary : colors.warning} />
@@ -37,20 +37,40 @@ export default function AdminHome() {
             <Tag key={svc.name} label={svc.name} tone={svc.status === 'ok' ? 'success' : 'warning'} />
           ))}
         </View>
+        <Text style={styles.hint}>
+          Cada etiqueta es una parte de la app: AUTH (inicio de sesión), API (datos), GEO (mapas), FILES (fotos y reportes) y SYNC
+          (sincronización del celular). Verde = funciona bien.
+        </Text>
         <Text style={styles.caption}>La conectividad de cada dispositivo puede variar.</Text>
       </Card>
       <DemoNotice />
 
       {s ? (
         <View style={styles.grid}>
-          <KpiCard testID="kpi-users" label="Usuarios activos" value={`${s.activeUsers} / ${s.totalUsers}`} caption={`${s.suspendedUsers} cuentas suspendidas`} />
-          <KpiCard testID="kpi-incidents" label="Incidentes activos" value={s.activeIncidents} caption={`${s.reportedInPeriod} reportados · 1–19 oct`} />
+          <KpiCard
+            testID="kpi-users"
+            icon="user-check"
+            label="Usuarios activos"
+            value={`${s.activeUsers} / ${s.totalUsers}`}
+            caption={`${s.suspendedUsers} cuentas suspendidas`}
+            hint="Cuentas que hoy pueden entrar a la app, del total registrado."
+            tone="primary"
+          />
+          <KpiCard
+            testID="kpi-incidents"
+            icon="alert-triangle"
+            label="Incidentes activos"
+            value={s.activeIncidents}
+            caption={`${s.reportedInPeriod} reportados · 1–19 oct`}
+            hint="Casos abiertos en todo el bosque que siguen en atención."
+            tone="danger"
+          />
         </View>
       ) : (
         <LoadingState />
       )}
 
-      <SectionHeader title="Gestión del sistema" />
+      <SectionHeader title="Gestión del sistema" description="Atajos a las tareas de administración. El número de la derecha es cuántos hay de cada cosa." />
       <Card style={styles.list}>
         <ListRow icon="clipboard" title="Administrar incidentes" subtitle="Estados, correcciones y archivo" value={s ? `${s.activeIncidents} activos` : undefined} onPress={() => router.navigate('/admin/incidentes')} />
         <ListRow icon="users" title="Usuarios" subtitle="Altas, suspensiones y cuentas" value={s ? `${s.totalUsers} cuentas` : undefined} onPress={() => router.navigate('/admin/usuarios')} />
@@ -58,7 +78,10 @@ export default function AdminHome() {
         <ListRow icon="clock" title="Bitácora de actividad" subtitle="Trazabilidad de cambios y accesos" onPress={() => router.navigate({ pathname: '/admin/incidentes', params: { bitacora: '1' } })} />
       </Card>
 
-      <SectionHeader title="Actividad reciente" actionLabel="Ver bitácora" onAction={() => router.navigate({ pathname: '/admin/incidentes', params: { bitacora: '1' } })} />
+      <SectionHeader
+        title="Actividad reciente"
+        description="Los últimos cambios hechos en el sistema y quién los hizo."
+        actionLabel="Ver bitácora" onAction={() => router.navigate({ pathname: '/admin/incidentes', params: { bitacora: '1' } })} />
       <Card>
         {audit.data ? (
           <Timeline testID="recent-activity" items={audit.data.map((a) => ({ id: a.id, at: a.at, title: a.action, detail: `${a.actor} · ${a.entityId}` }))} />
@@ -77,6 +100,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   strong: { fontSize: 15, fontWeight: '700', color: colors.text },
   caption: { fontSize: 12, color: colors.textMuted },
+  hint: { fontSize: 12, lineHeight: 17, color: colors.text },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   grid: { flexDirection: 'row', gap: spacing.md },
   list: { gap: 0, paddingVertical: spacing.xs },

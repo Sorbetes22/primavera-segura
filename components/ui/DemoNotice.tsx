@@ -6,13 +6,24 @@ import { Icon } from './Icon';
 export function DemoNotice({ text = 'Datos demostrativos · Sin uso operativo' }: { text?: string }) {
   return (
     <View style={styles.box}>
-      <Icon name="info" size={14} color={colors.primary} />
+      <Icon name="info" size={13} color={colors.textSubtle} />
       <Text style={styles.text}>{text}</Text>
     </View>
   );
 }
 
+// Aviso discreto (borde punteado): está presente pero no compite con los datos.
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: spacing.md },
-  text: { fontSize: 12, color: colors.primary },
+  box: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  text: { fontSize: 12, color: colors.textMuted, flexShrink: 1 },
 });

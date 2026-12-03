@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
-import { colors, spacing } from '@/constants/theme';
+import { colors, fonts, spacing } from '@/constants/theme';
 
 export interface DonutSlice {
   label: string;
@@ -20,7 +20,8 @@ export function DonutChart({ slices, size = 108, centerCaption = 'cerrados', tes
     <View style={styles.row} testID={testID}>
       <View style={{ width: size, height: size }}>
         <Svg width={size} height={size}>
-          <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
+          {/* transform como texto SVG: en la web, rotation/origin generaban el aviso "transform-origin". */}
+          <G transform={`rotate(-90 ${size / 2} ${size / 2})`}>
             <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.surfaceMuted} strokeWidth={stroke} fill="none" />
             {slices.map((s, i) => {
               const len = (s.value / total) * c;
@@ -61,7 +62,7 @@ export function DonutChart({ slices, size = 108, centerCaption = 'cerrados', tes
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
   center: { alignItems: 'center', justifyContent: 'center' },
-  pct: { fontSize: 20, fontWeight: '800', color: colors.text },
+  pct: { fontSize: 20, fontFamily: fonts.display, color: colors.text },
   caption: { fontSize: 10, color: colors.textMuted },
   legend: { flex: 1, gap: 6 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

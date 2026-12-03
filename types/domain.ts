@@ -114,7 +114,7 @@ export interface Zone {
 export interface LineFeature {
   id: string;
   name: string;
-  kind: 'trail' | 'road' | 'stream' | 'contour' | 'forest';
+  kind: 'trail' | 'road' | 'stream' | 'contour' | 'forest' | 'evacuation';
   coords: GeoPoint[];
 }
 
@@ -223,4 +223,15 @@ export interface Paginated<T> {
   page: number;
   total: number;
   counts?: Record<string, number>;
+}
+
+/** Alerta general que coordinación manda a todas las brigadas (en la demo es simulada, sin push real). */
+export type AlertKind = 'incendio' | 'busqueda' | 'evacuacion' | 'medica' | 'general';
+export interface BrigadeAlert {
+  id: string;
+  kind: AlertKind;
+  message: string;
+  zone?: string;
+  at: string;
+  by: string;
 }

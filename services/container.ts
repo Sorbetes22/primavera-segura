@@ -7,6 +7,7 @@ import {
   createManualConnectivity,
   createNetInfoConnectivity,
   expoLinker,
+  demoLocation,
   expoLocation,
   expoMedia,
   type Connectivity,
@@ -21,6 +22,7 @@ import { createGeoService } from '@/services/geo/geoService';
 import { createHttpClient } from '@/services/http/client';
 import { createFetchTransport, type Transport } from '@/services/http/transport';
 import { createMockServer, type MockServer } from '@/services/mock/server';
+import { canPersistDemo } from '@/services/mock/persist';
 import { createLocalQueue } from '@/services/sync/queue';
 import { createSyncEngine } from '@/services/sync/syncEngine';
 
@@ -38,7 +40,7 @@ export interface ContainerDeps {
 
 /** Wires the six back-end sources (AUTH · API · GEO · FILES · SYNC · DEVICE). */
 export function createServices(deps: ContainerDeps = {}) {
-  const mockServer = deps.mockServer ?? (deps.transport ? undefined : config.demoMode ? createMockServer({ latencyMs: config.mockLatencyMs }) : undefined);
+  const mockServer = deps.mockServer ?? (deps.transport ? undefined : config.demoMode ? createMockServer({ latencyMs: config.mockLatencyMs, persist: canPersistDemo() }) : undefined);
   const transport = deps.transport ?? mockServer?.transport ?? createFetchTransport(config.apiUrl);
   const storage = deps.storage ?? asyncStorageStore;
 
@@ -76,7 +78,8 @@ export function createServices(deps: ContainerDeps = {}) {
     connectivity,
     setSimulatedOffline,
     device: {
-      location: deps.location ?? expoLocation,
+      // En modo demo te ubica dentro del bosque; con backend real usa el GPS del celular.
+      location: deps.location ?? (mockServer ? demoLocation : expoLocation),
       media: deps.media ?? expoMedia,
       linker: deps.linker ?? expoLinker,
     },

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { MissionCard, OfflineBanner } from '@/components/domain';
+import { MissionCard, OfflineBanner, ShiftChecklist } from '@/components/domain';
 import { MapCanvas } from '@/components/map/MapCanvas';
 import { Button, Card, DemoNotice, EmptyState, Icon, LoadingState, Screen, ScreenHeader, SectionHeader, Tag } from '@/components/ui';
 import { colors, spacing } from '@/constants/theme';
@@ -39,6 +39,7 @@ export default function ResponderHome() {
           eyebrow="La Primavera · Inicio / Rescatista"
           title={`${greeting()}, ${firstName}`}
           subtitle={user ? `Brigada ${user.brigadeName ?? '—'} · ${user.shift ?? ''}` : undefined}
+          partners
         />
       }
     >
@@ -62,13 +63,29 @@ export default function ResponderHome() {
       )}
       {mission.data?.fromCache ? <Text style={styles.cache}>Mostrando datos guardados en el dispositivo.</Text> : null}
 
-      <SectionHeader title="Accesos operativos" />
+      <SectionHeader title="Accesos operativos" description="Lo que más vas a usar en campo. Protocolos y Pedir apoyo funcionan sin señal." />
       <View style={styles.actions}>
         <Button label="Reportar" icon="plus" style={styles.flex} onPress={() => router.push('/responder/incidentes/nuevo')} />
         <Button label="Abrir mapa" icon="map" variant="secondary" style={styles.flex} onPress={() => router.navigate('/responder/mapa')} />
       </View>
+      <View style={styles.actions}>
+        <Button label="Protocolos" icon="book-open" variant="secondary" style={styles.flex} onPress={() => router.push('/protocolos')} />
+        <Button
+          label="Pedir apoyo"
+          icon="life-buoy"
+          variant="secondary"
+          style={[styles.flex, styles.support]}
+          onPress={() => router.push({ pathname: '/protocolos', params: { apoyo: '1' } })}
+          testID="ask-support"
+        />
+      </View>
 
-      <SectionHeader title="Tu ubicación" actionLabel="Centrar mapa" onAction={() => router.navigate({ pathname: '/responder/mapa', params: { centrar: '1' } })} />
+      <ShiftChecklist />
+
+      <SectionHeader
+        title="Tu ubicación"
+        description="Dónde te ubica el GPS del celular. El número con ± es el margen de error en metros."
+        actionLabel="Centrar mapa" onAction={() => router.navigate({ pathname: '/responder/mapa', params: { centrar: '1' } })} />
       <MapCanvas
         height={200}
         testID="mini-map"
@@ -101,6 +118,7 @@ const styles = StyleSheet.create({
   date: { fontSize: 12, color: colors.textMuted },
   actions: { flexDirection: 'row', gap: spacing.md },
   flex: { flex: 1 },
+  support: { borderColor: colors.danger },
   location: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   locTitle: { fontSize: 13, fontWeight: '700', color: colors.text },
   locMeta: { fontSize: 11, color: colors.textMuted },

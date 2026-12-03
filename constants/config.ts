@@ -16,7 +16,7 @@ export const config = {
   minRecordsForConfidence: 10,
   evidence: { maxFiles: 3, maxBytes: 10 * 1024 * 1024 },
   sync: { retries: 3, baseDelayMs: 1000, factor: 2, maxDelayMs: 30000 },
-  brigadePollingMs: process.env.NODE_ENV === 'test' ? 0 : 15000,
+  brigadePollingMs: process.env.NODE_ENV === 'test' ? 0 : 5000,
   storageQuotaMb: 500,
   helpUrl: 'https://ayuda.laprimavera.demo/sincronizacion',
   reportPollMs: process.env.NODE_ENV === 'test' ? 0 : 1500,

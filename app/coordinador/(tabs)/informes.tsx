@@ -112,13 +112,13 @@ export default function Reports() {
       {message ? <Banner tone="success" message={message} testID="report-ready" /> : null}
       {job === 'failed' ? <Banner tone="danger" message="No pudimos generar el reporte. Inténtalo de nuevo." /> : null}
 
-      <SectionHeader title="Otros formatos" />
+      <SectionHeader title="Otros formatos" description="Los datos sin formato: CSV para abrir en Excel y GeoJSON para programas de mapas." />
       <View style={styles.row}>
         <Button label="CSV · Datos" icon="grid" variant="secondary" style={styles.flex} loading={exporting === 'csv'} onPress={exportCsv} />
         <Button label="GeoJSON" icon="map" variant="secondary" style={styles.flex} loading={exporting === 'geojson'} onPress={exportGeoJson} />
       </View>
 
-      <SectionHeader title="Archivos recientes" />
+      <SectionHeader title="Archivos recientes" description="Reportes y exportaciones que ya se generaron. Puedes volver a descargarlos." />
       {reports.isLoading ? (
         <LoadingState />
       ) : (
